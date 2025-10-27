@@ -1,7 +1,14 @@
-numpy==2.3.2
-pandas==2.3.2
-python-dateutil==2.9.0.post0
-pytz==2025.2
-six==1.17.0
-tqdm==4.67.1
-tzdata==2025.2
+# Core dependencies
+numpy>=2.0.0
+pandas>=2.0.0
+python-dateutil>=2.8.0
+pytz>=2021.1
+tqdm>=4.60.0
+openpyxl>=3.0.0
+
+# Note: The following forensic libraries must be installed via system package manager:
+# - python3-libewf (provides pyewf/libewf)
+# - python3-pytsk3 (provides pytsk3)
+#
+# On Debian/Ubuntu/Kali:
+#   sudo apt install python3-libewf python3-pytsk3
