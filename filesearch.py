@@ -37,50 +37,47 @@ def search_in_zip(filenames, zip_path):
 
 
 def search_in_drive(filenames, drive_path):
+    """
+    Search for filenames in a drive/directory.
+
+    Optimized to use set lookup instead of nested loops for better performance.
+    Complexity: O(D * F) instead of O(D * N * F) where D=directories, F=files per dir, N=search terms
+    """
     results = []
+    # Convert to set for O(1) lookup time (filenames are already lowercase)
+    filenames_set = set(filenames)
+
     for root, _, files in tqdm(os.walk(drive_path), desc="Searching drive"):
-        for file_to_find in filenames:
-            for f in files:
-                if f.lower() == file_to_find:
-                    full_path = os.path.join(root, f)
+        for f in files:
+            f_lower = f.lower()
+            if f_lower in filenames_set:
+                full_path = os.path.join(root, f)
+                try:
                     stats = os.stat(full_path)
                     results.append({
-                        "searched_filename": file_to_find,
+                        "searched_filename": f_lower,
                         "found_path": full_path,
                         "file_size": stats.st_size,
                         "compress_size": None,
                         "date_time": datetime.fromtimestamp(stats.st_mtime),
                         "source": drive_path
                     })
+                except (OSError, IOError) as e:
+                    # Handle cases where file is inaccessible (permissions, deleted, etc.)
+                    print(f"Warning: Could not stat {full_path}: {e}")
+                    continue
     return results
 
 
 def search_in_ewf(filenames, ewf_path):
-    import pyewf
+    from ewf_utils import open_ewf_image, open_filesystem
     import pytsk3
 
     results = []
 
     # Open EWF (E01) image
-    ewf_filenames = pyewf.glob(ewf_path)
-    ewf_handle = pyewf.handle()
-    ewf_handle.open(ewf_filenames)
-
-    # Expose it as a file-like object for pytsk3
-    class EWFFileLikeObject(pytsk3.Img_Info):
-        def __init__(self, ewf_handle):
-            self._ewf_handle = ewf_handle
-            super().__init__()
-
-        def read(self, offset, size):
-            self._ewf_handle.seek(offset)
-            return self._ewf_handle.read(size)
-
-        def get_size(self):
-            return self._ewf_handle.get_media_size()
-
-    img_info = EWFFileLikeObject(ewf_handle)
-    fs = pytsk3.FS_Info(img_info)
+    img_info = open_ewf_image(ewf_path)
+    fs = open_filesystem(img_info)
 
     def search_files(directory, search_term):
         for entry in directory:
